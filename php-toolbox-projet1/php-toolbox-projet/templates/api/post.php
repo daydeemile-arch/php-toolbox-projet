@@ -7,111 +7,89 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     exit;
 }
 
-/*
- * GET BODY
- * */
 $json = file_get_contents('php://input');
-$body = json_decode($json); // Converts it into a PHP object
+$body = json_decode($json);
 $result = null;
-if($body === null){
-    $data = [
+
+if ($body === null) {
+    echo json_encode([
         'response' => 'error',
         'message' => 'No data sent'
-    ];
-    echo json_encode($data);
+    ]);
     exit;
 }
 
-if(!isset($body->form)){
-    $data = [
+if (!isset($body->form)) {
+    echo json_encode([
         'response' => 'error',
         'message' => 'No form name'
-    ];
-    echo json_encode($data);
+    ]);
     exit;
 }
 
+/*
+ * NORMALISATION DES FORM NAMES
+ */
+$form = $body->form;
 
-switch ($body->form){
+if ($form === 'cesar_encrypt') {
+    $form = 'cesar';
+    $reverse = false;
+}
+elseif ($form === 'cesar_decrypt') {
+    $form = 'cesar';
+    $reverse = true;
+}
+
+switch ($form) {
+
     case 'percent':
-        $percent = null;
-        $of = null;
+        $percent = $body->percent ?? null;
+        $of = $body->of ?? null;
+        $result = getPercent($percent, $of, $body->result ?? null);
 
-        if(isset($body->percent)){
-            $percent = $body->percent;
-        }
-        if(isset($body->result)){
-            $result = $body->result;
-        }
-        if(isset($body->of)){
-            $of = $body->of;
-        }
-
-        $result = getPercent($percent, $of, $result);
-
-        $data = [
+        echo json_encode([
             'response' => 'success',
             'message' => 'Calcul réussi',
-            'data' => $result
-        ];
-        echo json_encode($data);
+            'data' => ['result' => $result]
+        ]);
         break;
+
     case 'regle-de-trois':
-        $a = $body->a;
-        $b = $body->b;
-        $c = $body->c;
+        $result = ruleOfThird($body->a, $body->b, $body->c);
 
-        $result = ruleOfThird($a, $b, $c);
-
-        $data = [
+        echo json_encode([
             'response' => 'success',
             'message' => 'Calcul réussi',
-            'data' => $result
-        ];
-        echo json_encode($data);
+            'data' => ['result' => $result]
+        ]);
         break;
+
     case 'cesar':
-        $reverse = false;
-        $text = '';
-        if(property_exists($body, 'result')) {
-            $reverse = true;
-            $text = $body->result;
-        } else {
-            $text = $body->clear;
-        }
-        $key = $body->key;
+        $text = $reverse ? $body->result : $body->clear;
+        $key = intval($body->key);
 
-        $result = cesar($text, $key, $reverse);
+        $output = cesar($text, $key, $reverse);
 
-        $data = [
+        echo json_encode([
             'response' => 'success',
             'message' => 'Calcul réussi',
-            'data' => $result
-        ];
-        echo json_encode($data);
+            'data' => [
+                $reverse ? 'clear' : 'result' => $output
+            ]
+        ]);
         break;
+
     case 'euros-dollars':
+        $result = convertEuroDollars($body->EUR ?? null, $body->USD ?? null);
 
-        $EUR = null;
-        $USD = null;
-        if(property_exists($body, 'EUR')){
-            $EUR = $body->EUR;
-        }
-        if(property_exists($body, 'USD')){
-            $USD = $body->USD;
-        }
-
-        $result = convertEuroDollars($EUR, $USD);
-
-        $data = [
+        echo json_encode([
             'response' => 'success',
             'message' => 'Calcul réussi',
-            'data' => $result
-        ];
-        echo json_encode($data);
+            'data' => ['result' => $result]
+        ]);
         break;
 }
 
 logSubmitToDatabase($body, $result);
-
 exit;

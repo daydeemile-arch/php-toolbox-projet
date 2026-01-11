@@ -32,31 +32,28 @@
         ];
     }
 
-    function cesar($clear, $key, $reverse = false){
-        $alphabet = 'abcdefghijklmnopqrstuvwxyz';
-        $alphabet = str_split($alphabet);
-        $clear = str_split($clear);
-        $result = '';
+    function cesar($text, $key, $reverse = false)
+{
+    $result = "";
+    $key = $key % 26;
 
-        foreach ($clear as $letter){
-            $index = array_search($letter, $alphabet);
-            $index = $reverse ? $index - $key : $index + $key;
-            if($index > 25){
-                $index = $index - 26;
-            }
-            $result .= $alphabet[$index];
-        }
+    if ($reverse) {
+        $key = 26 - $key;
+    }
 
-        if($reverse){
-            return [
-                'clear' => $result,
-            ];
+    for ($i = 0; $i < strlen($text); $i++) {
+        $char = $text[$i];
+
+        if (ctype_alpha($char)) {
+            $offset = ctype_upper($char) ? 65 : 97;
+            $result .= chr((ord($char) - $offset + $key) % 26 + $offset);
         } else {
-            return [
-                'result' => $result,
-            ];
+            $result .= $char;
         }
     }
+
+    return $result;
+}
 
     function convertEuroDollars($euro = null, $dollars = null){
         $currency = $euro === null ? 'USD' : 'EUR';

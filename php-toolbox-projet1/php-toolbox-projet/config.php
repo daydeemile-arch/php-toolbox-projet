@@ -8,8 +8,8 @@
 // Pourquoi pas utiliser un .ENV ?
 return array(
     'host' => '127.0.0.1',
-    'user' => 'root',
-    'password' => '',
+    'user' => 'mytoolbox_user',
+    'password' => 'toolbox123',
     'port'=> 3306,
     'name' => 'mytoolbox'
 );
